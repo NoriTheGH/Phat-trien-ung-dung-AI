@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartOrder AI — Phân Loại & Quản Lý Đơn Hàng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0b0d17;
+      --bg-surface: rgba(21, 26, 45, 0.78);
+      --bg-elevated: rgba(30, 37, 64, 0.72);
+      --border: rgba(148, 163, 224, 0.16);
+      --border-focus: rgba(167, 139, 250, 0.65);
+      --text-main: #eef2ff;
+      --text-muted: #94a3b8;
+      --accent-purple: #8b5cf6;
+      --accent-purple-soft: #c4b5fd;
+      --accent-blue: #93c5fd;
+      --high-bg: rgba(239, 68, 68, 0.16);
+      --high-text: #fca5a5;
+      --high-dot: #f87171;
+      --med-bg: rgba(245, 158, 11, 0.16);
+      --med-text: #fcd34d;
+      --med-dot: #fbbf24;
+      --low-bg: rgba(16, 185, 129, 0.16);
+      --low-text: #6ee7b7;
+      --low-dot: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(139, 92, 246, 0.22), transparent 38%),
+        radial-gradient(circle at 86% 10%, rgba(96, 165, 250, 0.16), transparent 36%),
+        radial-gradient(circle at 50% 95%, rgba(99, 102, 241, 0.14), transparent 45%);
+      color: var(--text-main);
+      padding: 24px 20px 48px;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7c3aed, #60a5fa);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.4);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #e0e7ff, #c4b5fd, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .auth-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 13, 23, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+    }
+
+    .auth-input-wrap span {
+      font-size: 12px;
+      color: var(--accent-blue);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .auth-input-wrap input {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      outline: none;
+      width: 130px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(167, 139, 250, 0.35);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      margin-top: 8px;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat-total .stat-value { color: var(--accent-blue); }
+    .stat-high .stat-value { color: var(--high-text); }
+    .stat-med .stat-value { color: var(--med-text); }
+    .stat-low .stat-value { color: var(--low-text); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-purple-soft);
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-blue);
+      margin-bottom: 7px;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: rgba(11, 13, 23, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-main);
+      padding: 11px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 105px;
+      line-height: 1.5;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+    }
+
+    .samples-wrap {
+      margin: 14px 0 18px;
+    }
+
+    .samples-title {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .sample-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      background: rgba(148, 163, 224, 0.08);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s ease;
+    }
+
+    .chip:hover {
+      background: rgba(139, 92, 246, 0.2);
+      border-color: rgba(167, 139, 250, 0.5);
+      color: #fff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #7c3aed, #6366f1);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(124, 58, 237, 0.32);
+    }
+
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    .btn-ghost {
+      background: rgba(148, 163, 224, 0.12);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      font-size: 13px;
+    }
+
+    .btn-ghost:hover { background: rgba(148, 163, 224, 0.2); }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-email {
+      background: rgba(96, 165, 250, 0.18);
+      color: #bfdbfe;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+
+    .btn-email:hover { background: rgba(96, 165, 250, 0.3); }
+
+    .btn-delete {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-delete:hover { background: rgba(239, 68, 68, 0.28); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(11, 13, 23, 0.65);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s;
+    }
+
+    .tab.active {
+      background: rgba(139, 92, 246, 0.28);
+      color: #fff;
+    }
+
+    .search-input {
+      width: 220px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 13px 10px;
+      border-bottom: 1px solid rgba(148, 163, 224, 0.08);
+      font-size: 13.5px;
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(139, 92, 246, 0.06);
+    }
+
+    .order-id {
+      font-weight: 700;
+      color: var(--accent-blue);
+    }
+
+    .customer-name {
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .desc-cell {
+      max-width: 260px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .badge.High { background: var(--high-bg); color: var(--high-text); }
+    .badge.High::before { background: var(--high-dot); box-shadow: 0 0 8px var(--high-dot); }
+    .badge.Medium { background: var(--med-bg); color: var(--med-text); }
+    .badge.Medium::before { background: var(--med-dot); }
+    .badge.Low { background: var(--low-bg); color: var(--low-text); }
+    .badge.Low::before { background: var(--low-dot); }
+
+    .status-select {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      width: auto;
+      min-width: 112px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 15, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      background: #14182b;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.2s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 17px;
+      color: var(--accent-purple-soft);
+    }
+
+    .modal-meta {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .email-body {
+      background: rgba(11, 13, 23, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      white-space: pre-wrap;
+      line-height: 1.65;
+      font-size: 14px;
+      color: #e2e8f0;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+    }
+
+    .toast {
+      background: #1e243d;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      animation: popIn 0.2s ease;
+    }
+
+    .toast.error {
+      border-color: rgba(248, 113, 113, 0.6);
+      color: #fecaca;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 540px) {
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>SmartOrder AI Dashboard</h1>
+          <p>Phân loại độ ưu tiên đơn hàng bằng ML & tự động soạn email LLM</p>
+        </div>
+      </div>
+
+      <div class="auth-bar">
+        <div class="auth-input-wrap">
+          <span>X-API-Key</span>
+          <input id="apiKey" type="password" value="123" placeholder="Nhập API Key" />
+        </div>
+        <button class="btn btn-ghost" onclick="loadOrders(true)">Làm mới</button>
+      </div>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card stat-total">
+        <div class="stat-label">Tổng đơn hàng</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card stat-high">
+        <div class="stat-label">Ưu tiên cao (High)</div>
+        <div class="stat-value" id="statHigh">0</div>
+      </div>
+      <div class="stat-card stat-med">
+        <div class="stat-label">Trung bình (Medium)</div>
+        <div class="stat-value" id="statMedium">0</div>
+      </div>
+      <div class="stat-card stat-low">
+        <div class="stat-label">Ưu tiên thấp (Low)</div>
+        <div class="stat-value" id="statLow">0</div>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Tạo Đơn Hàng Mới</h2>
+        </div>
+
+        <div class="field">
+          <label for="customerName">Tên khách hàng</label>
+          <input id="customerName" class="input" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" />
+        </div>
+
+        <div class="field">
+          <label for="productDesc">Mô tả sản phẩm & yêu cầu giao hàng</label>
+          <textarea id="productDesc" class="textarea" placeholder="Nhập thông tin sản phẩm, thời gian yêu cầu..."></textarea>
+        </div>
+
+        <div class="samples-wrap">
+          <div class="samples-title">Điền nhanh mẫu thử:</div>
+          <div class="sample-chips">
+            <button type="button" class="chip" onclick="fillSample('high')">Mẫu Hỏa tốc</button>
+            <button type="button" class="chip" onclick="fillSample('medium')">Mẫu Tiêu chuẩn</button>
+            <button type="button" class="chip" onclick="fillSample('low')">Mẫu Không gấp</button>
+          </div>
+        </div>
+
+        <button id="createBtn" class="btn btn-primary" onclick="createOrder()">
+          Tạo & Phân Loại Tự Động
+        </button>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Danh Sách Đơn Hàng</h2>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-tabs" id="filterTabs">
+            <button class="tab active" onclick="setFilter('All', this)">Tất cả</button>
+            <button class="tab" onclick="setFilter('High', this)">High</button>
+            <button class="tab" onclick="setFilter('Medium', this)">Medium</button>
+            <button class="tab" onclick="setFilter('Low', this)">Low</button>
+          </div>
+          <input id="searchBox" class="input search-input" type="text" placeholder="Tìm khách hàng, mô tả..." oninput="renderOrders()" />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Khách hàng</th>
+                <th>Mô tả đơn hàng</th>
+                <th>Ưu tiên</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="orderTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="emailModal" onclick="handleBackdropClick(event)">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Email Phản Hồi Tự Động (OrderLogs)</h3>
+          <div class="modal-meta" id="modalMeta"></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">Đóng</button>
+      </div>
+      <div class="email-body" id="emailContent">Đang tải nội dung...</div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" onclick="reloadCurrentLog()">Tải lại Email</button>
+        <button class="btn btn-email btn-sm" onclick="copyEmail()">Sao chép Email</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    let allOrders = [];
+    let currentFilter = "All";
+    let activeOrderId = null;
+
+    function getHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "X-API-Key": document.getElementById("apiKey").value.trim()
+      };
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text ?? "";
+      return div.innerHTML;
+    }
+
+    function showToast(message, isError = false) {
+      const wrap = document.getElementById("toastWrap");
+      const toast = document.createElement("div");
+      toast.className = "toast" + (isError ? " error" : "");
+      toast.textContent = message;
+      wrap.appendChild(toast);
+      setTimeout(() => toast.remove(), 3200);
+    }
+
+    function fillSample(type) {
+      const nameInput = document.getElementById("customerName");
+      const descInput = document.getElementById("productDesc");
+      if (type === "high") {
+        nameInput.value = "Trần Hoàng Nam";
+        descInput.value = "Khách VIP đặt 5 laptop văn phòng, cần giao gấp hỏa tốc trong ngày hôm nay";
+      } else if (type === "medium") {
+        nameInput.value = "Lê Thảo Vy";
+        descInput.value = "Đặt mua bàn phím và chuột không dây giao hàng tiêu chuẩn trong 3 ngày";
+      } else {
+        nameInput.value = "Phạm Quốc Bảo";
+        descInput.value = "Phụ kiện ốp lưng và sticker trang trí, không gấp giao tiết kiệm lúc nào cũng được";
+      }
+    }
+
+    function updateStats() {
+      document.getElementById("statTotal").textContent = allOrders.length;
+      document.getElementById("statHigh").textContent = allOrders.filter(o => o.priority === "High").length;
+      document.getElementById("statMedium").textContent = allOrders.filter(o => o.priority === "Medium").length;
+      document.getElementById("statLow").textContent = allOrders.filter(o => o.priority === "Low").length;
+    }
+
+    function setFilter(priority, btn) {
+      currentFilter = priority;
+      document.querySelectorAll("#filterTabs .tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const tbody = document.getElementById("orderTable");
+      const keyword = document.getElementById("searchBox").value.trim().toLowerCase();
+
+      const filtered = allOrders.filter(o => {
+        const matchPriority = currentFilter === "All" || o.priority === currentFilter;
+        const matchText =
+          !keyword ||
+          o.customer_name.toLowerCase().includes(keyword) ||
+          o.product_description.toLowerCase().includes(keyword) ||
+          String(o.order_id).includes(keyword);
+        return matchPriority && matchText;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Chưa có đơn hàng nào phù hợp.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => `
+        <tr>
+          <td class="order-id">#${o.order_id}</td>
+          <td class="customer-name">${escapeHtml(o.customer_name)}</td>
+          <td class="desc-cell">${escapeHtml(o.product_description)}</td>
+          <td><span class="badge ${escapeHtml(o.priority)}">${escapeHtml(o.priority)}</span></td>
+          <td>
+            <select class="select status-select" onchange="updateStatus(${o.order_id}, this.value)">
+              <option value="Pending" ${o.status === "Pending" ? "selected" : ""}>Pending</option>
+              <option value="Processing" ${o.status === "Processing" ? "selected" : ""}>Processing</option>
+              <option value="Completed" ${o.status === "Completed" ? "selected" : ""}>Completed</option>
+            </select>
+          </td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-sm btn-email" onclick="viewLog(${o.order_id})">Email</button>
+              <button class="btn btn-sm btn-delete" onclick="deleteOrder(${o.order_id})">Xóa</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadOrders(notify = false) {
+      try {
+        const res = await fetch("/api/orders", { headers: getHeaders() });
+        if (!res.ok) {
+          showToast("Sai X-API-Key hoặc không kết nối được API!", true);
+          return;
+        }
+        allOrders = await res.json();
+        updateStats();
+        renderOrders();
+        if (notify) showToast("Đã cập nhật danh sách đơn hàng.");
+      } catch (err) {
+        showToast("Lỗi mạng khi tải đơn hàng.", true);
+      }
+    }
+
+    async function createOrder() {
+      const customer_name = document.getElementById("customerName").value.trim();
+      const product_description = document.getElementById("productDesc").value.trim();
+      if (!customer_name || !product_description) {
+        showToast("Vui lòng nhập đầy đủ tên khách hàng và mô tả!", true);
+        return;
+      }
+
+      const btn = document.getElementById("createBtn");
+      btn.disabled = true;
+      btn.textContent = "Đang phân loại AI...";
+
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify({ customer_name, product_description })
+        });
+        if (!res.ok) {
+          showToast("Không thể tạo đơn hàng! Kiểm tra lại API Key.", true);
+          return;
+        }
+        const created = await res.json();
+        document.getElementById("customerName").value = "";
+        document.getElementById("productDesc").value = "";
+
+        if (created.priority === "High") {
+          showToast(`Đơn #${created.order_id} là HIGH — AI đang soạn email ngầm...`);
+        } else {
+          showToast(`Đã tạo đơn #${created.order_id} (${created.priority}).`);
+        }
+
+        await loadOrders();
+        setTimeout(() => loadOrders(), 3500);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Tạo & Phân Loại Tự Động";
+      }
+    }
+
+    async function updateStatus(id, status) {
+      const res = await fetch(`/api/orders/${id}`, {
+        method: "PUT",
+        headers: getHeaders(),
+        body: JSON.stringify({ status })
+      });
+      if (res.ok) {
+        const target = allOrders.find(o => o.order_id === id);
+        if (target) target.status = status;
+        showToast(`Đã chuyển đơn #${id} sang ${status}.`);
+      } else {
+        showToast("Cập nhật trạng thái thất bại!", true);
+      }
+    }
+
+    async function deleteOrder(id) {
+      const res = await fetch(`/api/orders/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+      if (res.ok) {
+        showToast(`Đã xóa đơn hàng #${id}.`);
+        await loadOrders();
+      } else {
+        showToast("Xóa đơn hàng thất bại!", true);
+      }
+    }
+
+    async function viewLog(id) {
+      activeOrderId = id;
+      const modal = document.getElementById("emailModal");
+      const box = document.getElementById("emailContent");
+      const meta = document.getElementById("modalMeta");
+
+      modal.classList.add("open");
+      box.textContent = "Đang tải email từ cơ sở dữ liệu...";
+      meta.textContent = `Đơn hàng #${id}`;
+
+      const res = await fetch(`/api/orders/${id}`, { headers: getHeaders() });
+      if (!res.ok) {
+        box.textContent = "Không thể tải dữ liệu đơn hàng.";
+        return;
+      }
+
+      const order = await res.json();
+      meta.textContent = `Đơn #${order.order_id} • ${order.customer_name} • Mức độ: ${order.priority}`;
+
+      if (order.logs && order.logs.length > 0) {
+        box.textContent = order.logs[order.logs.length - 1].email_content;
+      } else if (order.priority === "High") {
+        box.textContent = "AI đang xử lý soạn email trong BackgroundTasks. Hãy đợi 2–3 giây rồi bấm 'Tải lại Email'.";
+      } else {
+        box.textContent = "Đơn hàng này không ở mức ưu tiên High nên hệ thống không kích hoạt soạn email tự động.";
+      }
+    }
+
+    function reloadCurrentLog() {
+      if (activeOrderId !== null) viewLog(activeOrderId);
+    }
+
+    function closeModal() {
+      document.getElementById("emailModal").classList.remove("open");
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === "emailModal") closeModal();
+    }
+
+    async function copyEmail() {
+      const text = document.getElementById("emailContent").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Đã sao chép nội dung email.");
+      } catch {
+        showToast("Trình duyệt không hỗ trợ sao chép nhanh.", true);
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    loadOrders();
+  </script>
+</body>
+</html>
